@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Covid-19 Case Prediction</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    input, select, button { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+    button { cursor: pointer; }
+    .card { border: 1px solid #eee; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .result { font-size: 1.25rem; font-weight: 700; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Covid-19 Case Prediction (Per Million)</h1>
+    <div class="card">
+      <label for="country">Select Country (auto-fill features)</label>
+      <select id="country">
+        <option value="">-- Select country --</option>
+        {% for c in countries %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <form class="card" action="/predict" method="post">
+      <h3>Features</h3>
+      <div class="grid">
+        {% for col in feature_cols %}
+        <div>
+          <label for="{{ col }}">{{ col.replace('_',' ').title() }}</label>
+          <input id="{{ col }}" name="{{ col }}" type="number" step="any" placeholder="{{ col }}" required />
+        </div>
+        {% endfor %}
+      </div>
+      <div style="margin-top: 16px; display:flex; gap:12px;">
+        <button type="button" id="fill-btn">Fill from Country</button>
+        <button type="submit">Predict</button>
+      </div>
+      {% if prediction_text %}
+      <div class="result">{{ prediction_text }}</div>
+      {% endif %}
+    </form>
+  </div>
+
+  <script>
+    async function fetchFeatures(country) {
+      if (!country) return null;
+      const res = await fetch(`/api/features?country=${encodeURIComponent(country)}`);
+      const data = await res.json();
+      return data.features || null;
+    }
+    document.getElementById('fill-btn').addEventListener('click', async () => {
+      const c = document.getElementById('country').value;
+      const feats = await fetchFeatures(c);
+      if (!feats) { alert('No features found for this country'); return; }
+      const cols = {{ feature_cols | tojson }};
+      cols.forEach(col => {
+        const el = document.getElementById(col);
+        if (el && feats[col] !== null && feats[col] !== undefined) {
+          el.value = feats[col];
+        }
+      });
+    });
+  </script>
+</body>
+</html>
